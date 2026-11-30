@@ -7,3 +7,7 @@
 .m5{color:var(--m5)}
 .m6{color:var(--m6)}
 .m7{color:var(--m7)}
+/* TimeLog interaction tokens, scoped to KitchenLog. */
+#nav,[data-content-swipe]{touch-action:pan-y} [data-layout-id]{-webkit-touch-callout:none;user-select:none;touch-action:pan-y} .layout-picked{opacity:.48!important} .layout-dragging{user-select:none;-webkit-user-select:none} .layout-ghost,.layout-marker{position:fixed;pointer-events:none;z-index:40}.layout-ghost{padding:9px 13px;border-radius:12px;background:var(--card);border:1px solid var(--primary);box-shadow:0 6px 20px #0004;color:var(--fg);font-size:14px;font-weight:650;white-space:nowrap}.layout-marker{height:4px;background:#48a978;border-radius:4px;box-shadow:0 0 0 1px #fff3}.update-status{white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px}.week-day{display:grid;grid-template-columns:100px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+
+html,body{overscroll-behavior-x:none}
