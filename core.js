@@ -1,4 +1,4 @@
-export const VERSION='0.1.0-alpha.1';
+export const VERSION='0.1.0-alpha.2';
 export const MODULES=[['recipes','Rezepte','Meine Sammlung','book'],['baking','Backen','Teig & Rezepturen','wheat'],['tools','Küchenrechner','Mengen & Einheiten','calculator'],['logs','Protokolle','Versuche & Ergebnisse','clipboard'],['equipment','Kücheninventar','Geräte & Zubehör','pot'],['pantry','Vorräte','Lager & Bestände','box'],['plan','Menüplanung','Gerichte & Wochenplan','calendar'],['shopping','Einkaufsliste','Zutaten & Einkauf','cart']];
 export const categories=['Kochen','Brot','Pizza','Gebäck','Dessert','Sonstiges'];
 export const fresh=()=>({schema:1,recipes:[],settings:{theme:'dark',order:MODULES.map(m=>m[0]),hidden:[]}});

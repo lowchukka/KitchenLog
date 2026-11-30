@@ -1,5 +1,6 @@
-const CACHE='KitchenLog-0.1.0-alpha.1';
-const FILES=['./','./index.html','./manifest.webmanifest','./src/style.css','./src/core.js','./src/store.js','./src/icons.js','./src/app.js','./icons/icon-192.png','./icons/icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('KitchenLog-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;const allowed=FILES.map(f=>new URL(f,self.registration.scope).href);if(!allowed.includes(u.href)&&r.mode!=='navigate')return;e.respondWith(caches.open(CACHE).then(async c=>{if(r.mode==='navigate'){return (await c.match('./index.html'))||fetch(r)}return (await c.match(r))||fetch(r)}));});
+const CACHE='KitchenLog-0.1.0-alpha.2';
+const FILES=['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const INDEX=new URL('./index.html',self.registration.scope).href;
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})));await self.skipWaiting();})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('KitchenLog-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;const root=new URL('./',self.registration.scope);const nav=r.mode==='navigate'&&(u.pathname===root.pathname||u.pathname===new URL(INDEX).pathname);if(nav){e.respondWith((async()=>{try{const res=await fetch(r,{cache:'no-store'});if(res.ok)return res;}catch{}return (await caches.match(INDEX,{cacheName:CACHE}))||Response.error();})());return;}if(FILES.some(f=>new URL(f,self.registration.scope).href===u.href))e.respondWith((async()=>{try{const res=await fetch(r);if(res.ok)return res;}catch{}return (await caches.match(r,{cacheName:CACHE}))||Response.error();})());});

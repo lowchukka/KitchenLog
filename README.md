@@ -1,15 +1,16 @@
-# KitchenLog 0.1.0-alpha.1
+# KitchenLog 0.1.0-alpha.2
 
-Erster nicht freigegebener PWA-Teststand. Keine native iOS-App und keine App-Store-Installation. Nur synthetische Testdaten verwenden.
+Korrektur des nicht freigegebenen PWA-Teststands. Keine native iOS-App und keine App-Store-Installation. Nur synthetische Testdaten verwenden.
 
 ## Bereitstellung
-1. Inhalt des ZIP entpacken und in die Wurzel des Repositorys kopieren (index.html, manifest.webmanifest, sw.js, src/, icons/, tests/, docs/, package.json, README.md, CHANGELOG.md, .gitignore, .nojekyll). Ordnerstruktur und vorhandene notwendige Repository-Konfigurationen erhalten; ZIP selbst nicht hochladen. Es sind keine zu entfernenden oder umbenannten Dateien bekannt; der aktuelle Remote-Stand war nicht abrufbar.
-2. Auf `main` committen: `feat: initial KitchenLog PWA alpha 0.1.0-alpha.1`.
+1. Inhalt des ZIP entpacken und in die Wurzel des Repositorys kopieren. Für den Betrieb müssen nur index.html, manifest.webmanifest, sw.js, icon-192.png und icon-512.png in der Wurzel liegen. index.html enthält CSS und JavaScript vollständig. Die übrigen Dateien sind Entwicklungsquellcode und Dokumentation; bei Bedarf separat übertragen. Ordnerstruktur und vorhandene notwendige Repository-Konfigurationen erhalten; ZIP selbst nicht hochladen. Es sind keine zu entfernenden oder umbenannten Dateien bekannt; der aktuelle Remote-Stand war nicht abrufbar.
+2. Auf `main` committen: `fix: bundle KitchenLog startup assets for alpha.2`.
 3. GitHub Settings → Pages → Build and deployment → Deploy from a branch → main → /(root) → Save. Alternativ ein eigener HTTPS-Host. Kein Build und keine npm-Installation nötig. Erwartete URL bei Standardkonfiguration: https://lowchukka.github.io/KitchenLog/ (nicht als erreichbar verifiziert).
-4. Auf iPhone in Safari öffnen → Teilen → Zum Home-Bildschirm → ggf. „Als Web-App öffnen“ einschalten → Hinzufügen. Nach erfolgreicher Service-Worker-Installation offline ausprobieren. Updates: alle KitchenLog-Fenster schließen, online erneut öffnen. Die URL bzw. Origin nicht ohne vorheriges privates Datenbackup ändern.
+4. Auf iPhone in Safari öffnen → Teilen → Zum Home-Bildschirm → ggf. „Als Web-App öffnen“ einschalten → Hinzufügen. Nach erfolgreicher Service-Worker-Installation offline ausprobieren. Updates: nach erfolgreichem Pages-Deployment alle KitchenLog-Fenster schließen, in Safari online erneut öffnen und ggf. nochmals neu laden. Keine Website-Daten löschen. Die URL bzw. Origin nicht ohne vorheriges privates Datenbackup ändern.
 
 ## Lokal entwickeln
-- `python3 -m http.server 8000` im Projektordner; http://localhost:8000/ öffnen. Nicht per file:// öffnen (Module, Service Worker und Datenbank benötigen Browser-Origin).
+- `python3 -m http.server 8000` im Projektordner; http://localhost:8000/ öffnen. Nicht per file:// öffnen (Service Worker und Datenbank benötigen Browser-Origin).
+- Nach Änderungen an `src/` oder `index.template.html`: `node build-inline.mjs` regeneriert die fertige Startdatei samt CSP-Hashes. Keine Änderung direkt an generiertem Code ohne Abgleich mit den Quellen.
 - `npm test` mit Node.js >= 20 (keine externen Pakete).
 - Browser-Smoke-Test-Skript liegt in `tests/browser_smoke.py`, benötigt Python Playwright mit installiertem Chromium und laufenden HTTP-Server; siehe Skript. In der Erstellungsumgebung blockierte die Browser-Richtlinie die Navigation; kein bestandener Browser-Test.
 

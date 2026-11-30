@@ -1,2 +1,4 @@
 # Technischer Stand – Alpha 1
 Statische ES-Module, CSS-Tokens, keine Build-Abhängigkeiten. `src/core.js` enthält Schema/Validierung/Rechenlogik; `src/store.js` IndexedDB; `src/icons.js` SVG-Icons; `src/app.js` Darstellung und Interaktionen. `sw.js` versioniert App-Shell-Caches, Manifest relativer Start/Scope für Unterordnerhosting. Schema 1 speichert einen Snapshot von Rezepten und Einstellungen. IDs stabil, Datumsfelder ISO, Menge null oder nichtnegative Zahl, Ausbeute positiv. Keine historische Rezeptversionierung; spätere Migration muss getestet werden. Testdaten ausschließlich synthetisch.
+
+Alpha.2: Generierte index.html bündelt CSS/JS mit CSP-Hashes; `node build-inline.mjs` erzeugt sie aus modularen Quellen. Runtime-Dateien im Root: index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png. Schema und Datenbankname unverändert.
