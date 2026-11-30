@@ -1,4 +1,0 @@
-import {fresh,validate} from './core.js';
-let db;
-export async function open(){db=await new Promise((resolve,reject)=>{let r=indexedDB.open('KitchenLog-private-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Datenbank blockiert'));});return new Promise((resolve,reject)=>{let r=db.transaction('state').objectStore('state').get('main');r.onsuccess=()=>{try{resolve(r.result===undefined?fresh():validate(r.result))}catch(e){reject(e)}};r.onerror=()=>reject(r.error);});}
-export async function write(state){const clean=validate(state);return new Promise((resolve,reject)=>{const t=db.transaction('state','readwrite');t.objectStore('state').put(clean,'main');t.oncomplete=()=>resolve(clean);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Speicherung abgebrochen'));});}
