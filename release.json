@@ -1,11 +1,11 @@
 {
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.5",
   "files": {
-    "index.html": "4682f136963bb263077fb9d8f3f2b9dc16877bf1ee927cd528cb7b49d8ba8dfd",
-    "app.js": "1f4cf557099c55ec2b1a84ad1e87f9c5d3f50448d26f93eda9a7767e72d617fc",
-    "sw.js": "19d92cbf0b69eb8fe993b47ebe754c116bb7067a882d2963f272e4db4944d16a",
-    "manifest.webmanifest": "2c9def2b14f70f3bedb846e9dec180ec5858691d028e28989a49108be7436175",
-    "icon-192.png": "63e9a93bcf2ed38ca588efffa48e5bd9bc9c29f995e258a95fb40316d5251d4a",
-    "icon-512.png": "55cd45a89d5cf295576352032f91787727ea33daea00f42c8c4ae0afe3eda0cc"
+    "index.html": "85eda43116392a9aed009fbf48d4b32bbf348f51ad992eb9c3b01790659b13b0",
+    "app.js": "7b767f284653cd68a0249b92807351ba660a405b74dcfcf571be16ff7f0af0eb",
+    "sw.js": "bf88965dfff1e7db4697bf37f020bbdc059d80a57f04c20c5da69e5ee92c10db",
+    "manifest.webmanifest": "f6bebf027f83c176a2ad1dea8b31ebbe3839979eae83edb144c3c9658eb1ebcb",
+    "icon-192.png": "2d8e9c1f28f9e7b8d55bf35122a47906b5c50300cfe3a6249c40daf476f6b72e",
+    "icon-512.png": "7c395b712b6ee95072c28c6455e08b5d3aa495eb578b5e2fb30c78ae590ee30a"
   }
 }
