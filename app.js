@@ -1,4 +1,4 @@
-const VERSION='0.1.0-alpha.7';
+const VERSION='0.1.0-alpha.8';
 const MODULES=[['recipes','Rezepte','Meine Sammlung','book'],['baking','Backen','Teig & Rezepturen','wheat'],['tools','Küchenrechner','Mengen & Einheiten','calculator'],['logs','Protokolle','Versuche & Ergebnisse','clipboard'],['equipment','Kücheninventar','Geräte & Zubehör','pot'],['pantry','Vorräte','Lager & Bestände','box'],['plan','Menüplanung','Gerichte & Wochenplan','calendar'],['shopping','Einkaufsliste','Zutaten & Einkauf','cart']];
 const HOME_SECTIONS=['quick','stats','modules'];
 const categories=['Kochen','Brot','Pizza','Gebäck','Dessert','Sonstiges'];
@@ -103,7 +103,7 @@ function createUpdater({version,allowed,report,lock}){
  const latest=await workerVersion(reg.active);if(!valid(latest))throw Error('Aktive Programmversion konnte nicht bestätigt werden.');await wait(()=>sw.controller===reg.active,10000);if(latest===version){report('KitchenLog '+version+' ist aktuell.');return;}prepared=true;report('Version '+latest+' vollständig vorbereitet. KitchenLog im App-Umschalter vollständig schließen und über den Home-Bildschirm erneut öffnen. Kein Löschen der App erforderlich.');}catch(e){report('Update nicht bestätigt: '+e.message+' Die lokalen Daten bleiben unverändert.');}finally{running=false;lock(prepared);}}};
 }
 
-const APP_VERSION='0.1.0-alpha.7';
+const APP_VERSION='0.1.0-alpha.8';
 const $=s=>document.querySelector(s), main=$('#main');
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(label,action,cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
