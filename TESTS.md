@@ -1,6 +1,0 @@
-# Testprotokoll 0.1.0-alpha.3
-- Node 17/17 Testgruppen bestanden (4 Basis, 4 Gesten/Migration, 5 SW-VM, 4 Updater-Mocks). Enthalten: absichtlich fehlende und inkonsistente Programmdateien, Version/Cache/MessageChannel, Offline-Status, parallele Updates, mehrfenstrige Aktivierung, Neustart-Hinweis.
-- JS-Syntax `app.js`/`sw.js` bestanden; eingebettetes JS identisch zu Root-app.js; CSP-Hashes und alle sechs SHA-256 im release.json geprüft.
-- Isolierter Chromium-DOM-Test bestanden (synthetische Touch-Ereignisse, tatsächliches HTML/CSS/JS, simulierte Speicherung, kein echtes SW/IDB, CSP und externe Start-Ressourcen nur im Fixture entfernt): horizontales/vertikales Raster, vertikale Blöcke, Cancel, Nav-Swipe ohne Wrap, Zurück in Settings, Wochenwechsel, Dirty-Form-Schutz, Hellmodus und gespeicherte Anordnung im simulierten Store.
-- Vollständiger HTTP-Browser-Smoke-Test gestartet, Navigation mit ERR_BLOCKED_BY_ADMINISTRATOR blockiert. Kein vollständiger Browser-/Persistenz-/Offline-Test bestanden; tatsächliche iOS-Touch/Scroll/Mehrfinger/Installations-/Update-Tests offen.
-- Alpha.1: Nutzer meldete fehlgeschlagenen Start; Alpha.2 Geräteabnahme nicht dokumentiert. GitHub-Remote-Aufruf scheiterte (DNS); keine Bestätigung von Commit, Deployment oder tatsächlicher Erreichbarkeit. Freigabe offen.
