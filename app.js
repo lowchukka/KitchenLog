@@ -1,4 +1,4 @@
-const VERSION='0.1.0-alpha.25';
+const VERSION='0.1.0-alpha.27';
 const MODULES=[['recipes','Rezepte','Meine Sammlung','book'],['baking','Backen','Teig & Rezepturen','wheat'],['tools','Küchenrechner','Mengen & Einheiten','calculator'],['logs','Protokolle','Versuche & Ergebnisse','clipboard'],['equipment','Kücheninventar','Geräte & Zubehör','pot'],['pantry','Vorräte','Lager & Bestände','box'],['plan','Menüplanung','Gerichte & Wochenplan','calendar'],['shopping','Einkaufsliste','Zutaten & Einkauf','cart']];
 const HOME_SECTIONS=['quick','stats','modules'];
 // Separate settings regions: future app-specific rows are appended, not mixed with system rows.
@@ -134,11 +134,19 @@ function createViewportManager({nav,root}){
   if(mode==='native'){style.removeProperty('--kl-visible-height');style.removeProperty('--kl-visible-top');}
   else if(mode==='screen'){
    set('--kl-visible-height',full);set('--kl-visible-top',0);
-   // If the webview really is clipped, never leave the tabs outside its hit-test area.
-   const last=nav.lastElementChild?.getBoundingClientRect();
-   const hit=last&&document.elementFromPoint(last.left+last.width/2,last.bottom-2);
-   if(!hit||!nav.contains(hit)){
-    root.dataset.viewportAnchor='visual';root.dataset.screenCorrection='clipped';set('--kl-visible-height',h);set('--kl-visible-top',offset);
+   // WebKit can reject coordinates below its reported viewport even when the
+   // standalone surface extends further. Probe the reachable portion of EACH
+   // tab, not the bottom edge outside the reported hit-test coordinate range.
+   const buttons=[...nav.querySelectorAll('button:not([hidden])')];
+   const overlay=document.getElementById('startup-splash');
+   overlay?.classList.add('startup-layout-probe');
+   let hits=[];try{hits=buttons.map(button=>{
+    const rect=button.getBoundingClientRect(),top=Math.max(offset,rect.top),bottom=Math.min(offset+h,rect.bottom);
+    if(bottom-top<24)return false;
+    return button.contains(document.elementFromPoint(rect.left+rect.width/2,(top+bottom)/2));
+   });}finally{overlay?.classList.remove('startup-layout-probe');}
+   if(!buttons.length||!hits.every(Boolean)){
+    root.dataset.viewportAnchor='visual';root.dataset.screenCorrection='unreachable';set('--kl-visible-height',h);set('--kl-visible-top',offset);
    }else root.dataset.screenCorrection='applied';
   }
   else {
@@ -160,6 +168,7 @@ function createViewportManager({nav,root}){
  window.addEventListener('scroll',queue,{passive:true});if(window.visualViewport){visualViewport.addEventListener('resize',queue);visualViewport.addEventListener('scroll',queue);}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(queue);observer.observe(nav);}
  setInterval(()=>{if(!document.hidden)queue();},1000);
+ sync();
  return settle;
 }
 
@@ -176,7 +185,7 @@ function createUpdater({version,allowed,report,lock}){
  const latest=await workerVersion(reg.active);if(!valid(latest))throw Error('Aktive Programmversion konnte nicht bestätigt werden.');await wait(()=>sw.controller===reg.active,10000);if(latest===version){report('KitchenLog '+version+' ist aktuell.');return;}prepared=true;report('Version '+latest+' vollständig vorbereitet. KitchenLog im App-Umschalter vollständig schließen und über den Home-Bildschirm erneut öffnen. Kein Löschen der App erforderlich.');}catch(e){report('Update nicht bestätigt: '+e.message+' Die lokalen Daten bleiben unverändert.');}finally{running=false;lock(prepared);}}};
 }
 
-const APP_VERSION='0.1.0-alpha.25';
+const APP_VERSION='0.1.0-alpha.27';
 const $=s=>document.querySelector(s), main=$('#main');
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(label,action,cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
@@ -252,25 +261,28 @@ function minimumStartupDisplay(){
  const splash=$('#startup-splash');
  if(!splash||!splashSettings.enabled){splash?.remove();return {promise:Promise.resolve(),cancel(){}};}
  document.documentElement.removeAttribute('data-splash-disabled');
- const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches,logo=splash.querySelector('.startup-logo');
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const logoFade=reduced?0:splashSettings.logoFadeMs,textFade=reduced?0:splashSettings.textFadeMs;
  splash.style.setProperty('--splash-logo-fade',logoFade+'ms');splash.style.setProperty('--splash-text-fade',textFade+'ms');splash.style.setProperty('--splash-exit-fade',(reduced?0:splashSettings.exitFadeMs)+'ms');
  const textFirst=splashSettings.order==='text-first',firstClass=textFirst?'startup-name-visible':'startup-revealed',secondClass=textFirst?'startup-revealed':'startup-name-visible',firstFade=textFirst?textFade:logoFade,secondFade=textFirst?logoFade:textFade;
- let frame=0,timer=0,done=false,resolve,run=0;
+ // One monotonic sequence. Visibility changes pause the current phase,
+ // never remove a reveal class or restart a visible logo/text animation.
+ let frame=0,timer=0,done=false,resolve,phase=0,remaining=0,deadline=0,waiting=false,suspended=document.hidden;
  const promise=new Promise(r=>resolve=r);
- const clear=()=>{run++;cancelAnimationFrame(frame);clearTimeout(timer);};
- const finish=()=>{if(done)return;done=true;clear();document.removeEventListener('visibilitychange',arm);resolve();};
- const arm=()=>{clear();if(!$('#startup-splash')){finish();return;}splash.classList.remove('startup-revealed','startup-name-visible');if(document.hidden)return;
-  const id=run,valid=()=>!done&&!document.hidden&&id===run;let started=false;
-  const reveal=()=>{if(!valid()||started)return;started=true;frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{if(!valid())return;splash.classList.add(firstClass);
-   frame=requestAnimationFrame(()=>{if(!valid())return;timer=setTimeout(()=>{if(!valid())return;splash.classList.add(secondClass);
-    frame=requestAnimationFrame(()=>{if(valid())timer=setTimeout(finish,splashSettings.textSeconds*1000+secondFade);});
-   },splashSettings.logoSeconds*1000+firstFade);});
-  });});};
-  // Decode the cached local icon before timing; a bounded fallback avoids blocking startup on a broken image.
-  if(logo&&typeof logo.decode==='function'){timer=setTimeout(reveal,1500);logo.decode().catch(()=>{}).then(()=>{if(!valid()||started)return;clearTimeout(timer);reveal();});}else reveal();
- };
- document.addEventListener('visibilitychange',arm);arm();return {promise,cancel:finish};
+ const clear=()=>{cancelAnimationFrame(frame);clearTimeout(timer);frame=0;timer=0;};
+ const finish=()=>{if(done)return;done=true;clear();document.removeEventListener('visibilitychange',visibility);resolve();};
+ function advance(){if(done||document.hidden)return;
+  if(phase===2){finish();return;}
+  splash.classList.add(phase===0?firstClass:secondClass);
+  remaining=phase===0?splashSettings.logoSeconds*1000+firstFade:splashSettings.textSeconds*1000+secondFade;
+  phase++;waiting=true;schedule();
+ }
+ function schedule(){if(done||document.hidden)return;
+  if(waiting){deadline=performance.now()+remaining;timer=setTimeout(()=>{timer=0;waiting=false;remaining=0;advance();},remaining);}
+  else frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{frame=0;advance();});});
+ }
+ function visibility(){if(document.hidden===suspended)return;suspended=document.hidden;if(suspended){if(timer&&waiting)remaining=Math.max(0,deadline-performance.now());clear();}else schedule();}
+ document.addEventListener('visibilitychange',visibility);schedule();return {promise,cancel:finish};
 }
 function finishStartupSplash(immediate=false){
  const splash=$('#startup-splash');if(!splash)return;
@@ -311,7 +323,10 @@ try{
  await minimum.promise;
  // App ready: reveal it underneath the standard overlay fade; no navigation before this point.
  delete document.documentElement.dataset.starting;$('#shell').hidden=false;theme();
+ const startupOverlay=$('#startup-splash');
  settleViewport=createViewportManager({nav:$('#nav'),root:document.documentElement});settleViewport();setupNavDiagnostics();
+ // Commit the final app geometry under the opaque overlay before fading it.
+ if(startupOverlay){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
  finishStartupSplash();
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>toast('Offline-Installation nicht verfügbar.'));
 }catch(err){minimum?.cancel();finishStartupSplash(true);delete document.documentElement.dataset.starting;const el=$('#startup-error');el.hidden=false;el.textContent='Lokaler Speicher konnte nicht geöffnet werden. Es wird nichts überschrieben. Bitte App erneut öffnen. '+err.message;}
