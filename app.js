@@ -1,4 +1,4 @@
-const VERSION='0.1.0-alpha.18';
+const VERSION='0.1.0-alpha.19';
 const MODULES=[['recipes','Rezepte','Meine Sammlung','book'],['baking','Backen','Teig & Rezepturen','wheat'],['tools','Küchenrechner','Mengen & Einheiten','calculator'],['logs','Protokolle','Versuche & Ergebnisse','clipboard'],['equipment','Kücheninventar','Geräte & Zubehör','pot'],['pantry','Vorräte','Lager & Bestände','box'],['plan','Menüplanung','Gerichte & Wochenplan','calendar'],['shopping','Einkaufsliste','Zutaten & Einkauf','cart']];
 const HOME_SECTIONS=['quick','stats','modules'];
 // Separate settings regions: future app-specific rows are appended, not mixed with system rows.
@@ -82,6 +82,18 @@ function viewportAnchor({height,offset,inner,client,nativeTop,nativeBottom,stand
  if(standalone&&!focused&&near(offset,0)&&near(nativeTop,0)&&near(inner,height)&&near(client,nativeHeight)&&nativeHeight>height&&nativeHeight-height<=100)return 'native';
  return 'visual';
 }
+// Targeted iOS standalone correction: the physical screenshot for alpha.18
+// shows a 62 CSS-px bottom gap, equal to the missing upper safe-area height.
+// This is a bounded hypothesis about WebKit coordinates, not a generic screen-height rule.
+function standaloneScreenHeight({iosStandalone,keyboard,focused,scale,offset,offsetLeft,height,inner,client,nativeTop,nativeBottom,screenWidth,screenHeight,innerWidth,visualWidth,safeTop,safeBottom,translucent}){
+ const near=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1.5;
+ if(!iosStandalone||!translucent||keyboard||focused||!Number.isFinite(scale)||Math.abs(scale-1)>.02||!near(offset,0)||!near(offsetLeft,0)||!near(nativeTop,0))return 0;
+ if(!near(screenWidth,innerWidth)||!near(screenWidth,visualWidth)||screenHeight<=screenWidth||height<400)return 0;
+ const gap=screenHeight-height;
+ if(!(safeTop>=20&&safeTop<=100&&safeBottom>0&&safeBottom<=60&&gap>=20&&gap<=100&&near(gap,safeTop)&&near(inner,height)))return 0;
+ if(!(near(client,height)||near(client,screenHeight))||!(near(nativeBottom,height)||near(nativeBottom,screenHeight)))return 0;
+ return screenHeight;
+}
 function createViewportManager({nav,root}){
  const shell=nav.closest('#shell');
  const probe=document.createElement('div');probe.id='kl-viewport-probe';probe.setAttribute('aria-hidden','true');document.body.append(probe);
@@ -100,10 +112,22 @@ function createViewportManager({nav,root}){
   const value=String(k.open);if(root.dataset.keyboardOpen!==value){root.dataset.keyboardOpen=value;nav.inert=k.open;}
   // Keep the navigation outside the scroll container. Native fixed insets avoid
   // freezing the shell to stale JS viewport dimensions after iOS resume/update.
-  const r=probe.getBoundingClientRect(),mode=viewportAnchor({height:h,offset,inner:innerHeight,client:root.clientHeight,nativeTop:r.top,nativeBottom:r.bottom,standalone:standalone(),keyboard:k.open,focused:f});
+  const r=probe.getBoundingClientRect(),safe=getComputedStyle(probe);
+  const full=standaloneScreenHeight({iosStandalone:navigator.standalone===true,translucent:document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]')?.content==='black-translucent',keyboard:k.open,focused:f,scale:vv?.scale??1,offset,offsetLeft:vv?.offsetLeft??0,height:h,inner:innerHeight,client:root.clientHeight,nativeTop:r.top,nativeBottom:r.bottom,screenWidth:screen.width,screenHeight:screen.height,innerWidth,visualWidth:vv?.width??innerWidth,safeTop:parseFloat(safe.paddingTop),safeBottom:parseFloat(safe.paddingBottom)});
+  const mode=full?'screen':viewportAnchor({height:h,offset,inner:innerHeight,client:root.clientHeight,nativeTop:r.top,nativeBottom:r.bottom,standalone:standalone(),keyboard:k.open,focused:f});
   const style=root.style,px=v=>Math.round(v*100)/100+'px',set=(key,v)=>{if(style.getPropertyValue(key)!==px(v))style.setProperty(key,px(v));};
   if(root.dataset.viewportAnchor!==mode)root.dataset.viewportAnchor=mode;
+  if(mode!=='screen')delete root.dataset.screenCorrection;
   if(mode==='native'){style.removeProperty('--kl-visible-height');style.removeProperty('--kl-visible-top');}
+  else if(mode==='screen'){
+   set('--kl-visible-height',full);set('--kl-visible-top',0);
+   // If the webview really is clipped, never leave the tabs outside its hit-test area.
+   const last=nav.lastElementChild?.getBoundingClientRect();
+   const hit=last&&document.elementFromPoint(last.left+last.width/2,last.bottom-2);
+   if(!hit||!nav.contains(hit)){
+    root.dataset.viewportAnchor='visual';root.dataset.screenCorrection='clipped';set('--kl-visible-height',h);set('--kl-visible-top',offset);
+   }else root.dataset.screenCorrection='applied';
+  }
   else {
    set('--kl-visible-height',h);set('--kl-visible-top',offset);
    // As in TimeLog, verify rendered geometry rather than trusting CSS values alone.
@@ -139,7 +163,7 @@ function createUpdater({version,allowed,report,lock}){
  const latest=await workerVersion(reg.active);if(!valid(latest))throw Error('Aktive Programmversion konnte nicht bestätigt werden.');await wait(()=>sw.controller===reg.active,10000);if(latest===version){report('KitchenLog '+version+' ist aktuell.');return;}prepared=true;report('Version '+latest+' vollständig vorbereitet. KitchenLog im App-Umschalter vollständig schließen und über den Home-Bildschirm erneut öffnen. Kein Löschen der App erforderlich.');}catch(e){report('Update nicht bestätigt: '+e.message+' Die lokalen Daten bleiben unverändert.');}finally{running=false;lock(prepared);}}};
 }
 
-const APP_VERSION='0.1.0-alpha.18';
+const APP_VERSION='0.1.0-alpha.19';
 const $=s=>document.querySelector(s), main=$('#main');
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(label,action,cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
@@ -186,7 +210,7 @@ async function action(a){if(busy||updateLocked||importing)return;const [k,v,w]=a
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-action]');if(b){action(b.dataset.action).catch(err=>toast('Fehler: '+err.message));}});window.addEventListener('beforeunload',ev=>{if(dirty){ev.preventDefault();ev.returnValue='';}});
 function updatePage(){main.innerHTML=`<h2>Settings</h2>${back('settings')}<section class="panel stack settings-detail update-card"><h2>App aktualisieren</h2><div class="report-row"><span>Installierte Version</span><strong>${VERSION}</strong></div><p class="sub muted">Nur öffentliche Programmdateien werden geladen. Deine Rezepte und Einstellungen bleiben lokal erhalten. Eine lokale JSON-Sicherung vor Updates wird empfohlen. Nach einem vorbereiteten Update die App im App-Umschalter vollständig schließen und erneut öffnen.</p>${btn('Nach Updates suchen','check-update','primary system-update-primary full',updateLocked?'disabled':'')}<p id="update-status" class="sub muted update-status" role="status" aria-live="polite">${e(updateStatus)}</p>${btn('Navigationsdiagnose anzeigen','page:nav-diagnostic','secondary full')}<p class="sub muted">Lokaler Layoutbericht für die Menüleistenprüfung.</p></section>`;}
 const navTrace=[],navTraceStart=performance.now();let navFirstInteraction=null,navLastSample=0;
-function navGeometry(stage){const root=document.documentElement,vv=window.visualViewport,nav=$('#nav'),shell=$('#shell');if(!nav||!shell||shell.hidden)return null;const n=v=>Number.isFinite(v)?Math.round(v*100)/100:null;const rect=el=>{const r=el.getBoundingClientRect();return {top:n(r.top),bottom:n(r.bottom),height:n(r.height),width:n(r.width)};};return {stage,ms:n(performance.now()-navTraceStart),page,theme:root.dataset.theme,standalone:!!navigator.standalone||matchMedia('(display-mode: standalone)').matches,screen:[n(screen.width),n(screen.height)],inner:[n(innerWidth),n(innerHeight)],visual:vv?{width:n(vv.width),height:n(vv.height),offsetTop:n(vv.offsetTop),scale:n(vv.scale)}:null,nav:rect(nav),shell:rect(shell),main:rect(main),scrollTop:n(main.scrollTop),keyboardOpen:root.dataset.keyboardOpen,navVisibility:getComputedStyle(nav).visibility,client:[n(root.clientWidth),n(root.clientHeight)],fixedViewport:$('#kl-viewport-probe')?rect($('#kl-viewport-probe')):null,safeArea:$('#kl-viewport-probe')?Object.fromEntries(['top','right','bottom','left'].map(side=>[side,n(parseFloat(getComputedStyle($('#kl-viewport-probe')).getPropertyValue('padding-'+side)))])):null,anchor:{mode:root.dataset.viewportAnchor??'native',top:root.style.getPropertyValue('--kl-visible-top'),height:root.style.getPropertyValue('--kl-visible-height')},navCss:{position:getComputedStyle(nav).position,paddingTop:getComputedStyle(nav).paddingTop,paddingBottom:getComputedStyle(nav).paddingBottom},gaps:{visual:n((vv?.height??innerHeight)+(vv?.offsetTop??0)-nav.getBoundingClientRect().bottom),fixed:$('#kl-viewport-probe')?n($('#kl-viewport-probe').getBoundingClientRect().bottom-nav.getBoundingClientRect().bottom):null}};}
+function navGeometry(stage){const root=document.documentElement,vv=window.visualViewport,nav=$('#nav'),shell=$('#shell');if(!nav||!shell||shell.hidden)return null;const n=v=>Number.isFinite(v)?Math.round(v*100)/100:null;const rect=el=>{const r=el.getBoundingClientRect();return {top:n(r.top),bottom:n(r.bottom),height:n(r.height),width:n(r.width)};};return {stage,ms:n(performance.now()-navTraceStart),page,theme:root.dataset.theme,standalone:!!navigator.standalone||matchMedia('(display-mode: standalone)').matches,screen:[n(screen.width),n(screen.height)],inner:[n(innerWidth),n(innerHeight)],visual:vv?{width:n(vv.width),height:n(vv.height),offsetTop:n(vv.offsetTop),scale:n(vv.scale)}:null,nav:rect(nav),shell:rect(shell),main:rect(main),scrollTop:n(main.scrollTop),keyboardOpen:root.dataset.keyboardOpen,navVisibility:getComputedStyle(nav).visibility,client:[n(root.clientWidth),n(root.clientHeight)],fixedViewport:$('#kl-viewport-probe')?rect($('#kl-viewport-probe')):null,safeArea:$('#kl-viewport-probe')?Object.fromEntries(['top','right','bottom','left'].map(side=>[side,n(parseFloat(getComputedStyle($('#kl-viewport-probe')).getPropertyValue('padding-'+side)))])):null,anchor:{mode:root.dataset.viewportAnchor??'native',screenCorrection:root.dataset.screenCorrection??'inactive',top:root.style.getPropertyValue('--kl-visible-top'),height:root.style.getPropertyValue('--kl-visible-height')},navCss:{position:getComputedStyle(nav).position,paddingTop:getComputedStyle(nav).paddingTop,paddingBottom:getComputedStyle(nav).paddingBottom},gaps:{screen:n(screen.height-nav.getBoundingClientRect().bottom),visual:n((vv?.height??innerHeight)+(vv?.offsetTop??0)-nav.getBoundingClientRect().bottom),fixed:$('#kl-viewport-probe')?n($('#kl-viewport-probe').getBoundingClientRect().bottom-nav.getBoundingClientRect().bottom):null}};}
 function recordNav(stage){try{const sample=navGeometry(stage);if(!sample)return;navTrace.push(sample);if(navTrace.length>24)navTrace.splice(1,1);}catch{}}
 function navDiagnosticPage(){recordNav('Bericht');const report=JSON.stringify({version:VERSION,unit:'CSS-px',firstInteraction:navFirstInteraction,samples:navTrace},null,2);main.innerHTML=`<h2>Settings</h2>${btn('‹ App aktualisieren','page:update','secondary settings-back')}<section class="panel stack settings-detail"><h2>Navigationsdiagnose</h2><p class="sub muted">Nur lokale Layout-Messwerte, keine Rezepte oder Eingaben. Der Bericht wird nicht automatisch übertragen.</p><textarea id="navDiagnosticText" readonly rows="12" aria-label="Layoutbericht">${e(report)}</textarea>${btn('Bericht kopieren','copy-nav-diagnostic','secondary full')}<p id="navDiagnosticCopy" class="sub muted" role="status"></p></section>`;}
 async function copyNavDiagnostic(){const field=$('#navDiagnosticText'),msg=$('#navDiagnosticCopy');if(!field||!msg)return;try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(field.value);msg.textContent='Bericht kopiert.';}catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);msg.textContent='Text markiert. Bitte über das iOS-Menü kopieren.';}}
