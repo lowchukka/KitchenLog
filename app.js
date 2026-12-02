@@ -30,7 +30,7 @@ function toolTimerView(t,now=Date.now()){let value=t.value,status=t.status;if(st
 function toolTimerChange(t,action,now=Date.now(),delta=0){const v=toolTimerView(t,now);let out={...v,anchor:0};if(action==='start'&&['ready','paused'].includes(v.status)){out.status='running';out.anchor=t.kind==='countdown'?now+v.value:now;}else if(action==='pause'&&v.status==='running'){out.status='paused';}else if(action==='reset'){out.status='ready';out.value=t.kind==='countdown'?t.duration:0;out.elapsed=0;}else if(action==='finish'&&t.kind==='stopwatch'&&['running','paused'].includes(v.status)){out.status='done';out.anchor=now;}else if(action==='adjust'&&t.kind==='countdown'&&['ready','running','paused'].includes(v.status)){out.value=Math.min(TOOL_MAX_MS,Math.max(0,v.value+delta));if(out.value===0){out.status='done';out.anchor=now;}else if(v.status==='running')out.anchor=now+out.value;else if(v.status==='ready')out.status='paused';}else return t;return out;}
 function toolClock(ms,kind='countdown'){const sec=Math.max(0,kind==='countdown'?Math.ceil(ms/1000):Math.floor(ms/1000));const p=n=>String(n).padStart(2,'0');return `${p(Math.floor(sec/3600))}:${p(Math.floor(sec/60)%60)}:${p(sec%60)}`;}
 
-const VERSION='0.1.0-alpha.68';
+const VERSION='0.1.0-alpha.70';
 const MODULES=[['recipes','Rezepte','Meine Sammlung','book'],['baking','Backen','Teig & Rezepturen','wheat'],['tools','Küchenrechner','Mengen & Einheiten','calculator'],['logs','Protokolle','Versuche & Ergebnisse','clipboard'],['equipment','Kücheninventar','Geräte & Zubehör','pot'],['pantry','Vorräte','Lager & Bestände','box'],['plan','Menüplanung','Gerichte & Wochenplan','calendar'],['shopping','Einkaufsliste','Zutaten & Einkauf','cart'],['library-ideas','Rezeptideen','Rezepte vormerken','bulb'],['library-wishes','Wunschliste','Geplante Anschaffungen','heart'],['library-boards','Pinnwände','Visuelle Sammlungen','grid'],['drinks','Getränke','Kaffee, Tee & Drinks','coffee']];
 const LIBRARY_HOME_TABS={'library-ideas':'ideas','library-wishes':'wishes','library-boards':'boards'};
 // Quick access is a projection of the saved module order, not a second copy of a module.
@@ -646,7 +646,7 @@ function globalSearchIndex(state){
 }
 function matchGlobalSearch(index,query){const q=searchText(query).trim();if(!q)return [];const terms=q.split(/\s+/);return index.filter(r=>terms.every(t=>r.haystack.includes(t))).sort((a,b)=>{const rank=r=>searchText(r.title)===q?0:searchText(r.title).startsWith(q)?1:searchText(r.title).includes(q)?2:3;return rank(a)-rank(b)||a.title.localeCompare(b.title,'de');});}
 
-const APP_VERSION='0.1.0-alpha.68';
+const APP_VERSION='0.1.0-alpha.70';
 const $=s=>document.querySelector(s), main=$('#main');
 // Focus feedback for actual keyboard navigation, not iOS touch/programmatic focus.
 for(const type of ['pointerdown','touchstart'])document.addEventListener(type,()=>delete document.documentElement.dataset.keyboardFocus,{capture:true,passive:true});
@@ -672,7 +672,7 @@ let updateStatus='Für die Prüfung ist eine Internetverbindung erforderlich.',u
 const PREF='KitchenLog.presentation.v1';
 function syncPreferences(){try{localStorage.setItem(PREF,JSON.stringify({theme:state.settings.theme,palette:state.settings.palette,colorStyle:state.settings.colorStyle,splash:state.settings.splash,hidden:state.settings.hidden,quickAccess:state.settings.quickAccess,regions:{homeModules:state.settings.order,homeSections:state.settings.sections,settingsApp:state.settings.settingsRows.app,settingsSystem:state.settings.settingsRows.system}}));}catch{}}
 const media=matchMedia('(prefers-color-scheme: dark)');
-function applyAppearance(p){const root=document.documentElement;root.dataset.theme=effectiveTheme(p.theme,media.matches);root.dataset.palette=p.palette;root.dataset.colorStyle=p.colorStyle;document.querySelector('meta[name=theme-color]').content=root.dataset.starting==='true'?'#000000':getComputedStyle(root).getPropertyValue('--bg').trim();}
+function applyAppearance(p){const root=document.documentElement;root.dataset.theme=effectiveTheme(p.theme,media.matches);root.dataset.palette=p.palette;root.dataset.colorStyle=p.colorStyle;document.querySelector('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue(root.dataset.starting==='true'?'--kl-splash-bg':'--bg').trim();}
 function theme(){applyAppearance(state.settings);}
 const syncTheme=()=>{if(state)theme();};if(media.addEventListener)media.addEventListener('change',syncTheme);else media.addListener(syncTheme);window.addEventListener('pageshow',syncTheme);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTheme();});
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4200);}
