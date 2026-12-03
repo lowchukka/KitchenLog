@@ -33,7 +33,7 @@ function toolTimerView(t,now=Date.now()){let value=t.value,status=t.status;if(st
 function toolTimerChange(t,action,now=Date.now(),delta=0){const v=toolTimerView(t,now);let out={...v,anchor:0};if(action==='start'&&['ready','paused'].includes(v.status)){out.status='running';out.anchor=t.kind==='countdown'?now+v.value:now;}else if(action==='pause'&&v.status==='running'){out.status='paused';}else if(action==='reset'){out.status='ready';out.value=t.kind==='countdown'?t.duration:0;out.elapsed=0;}else if(action==='finish'&&t.kind==='stopwatch'&&['running','paused'].includes(v.status)){out.status='done';out.anchor=now;}else if(action==='adjust'&&t.kind==='countdown'&&['ready','running','paused'].includes(v.status)){out.value=Math.min(TOOL_MAX_MS,Math.max(0,v.value+delta));if(out.value===0){out.status='done';out.anchor=now;}else if(v.status==='running')out.anchor=now+out.value;else if(v.status==='ready')out.status='paused';}else return t;return out;}
 function toolClock(ms,kind='countdown'){const sec=Math.max(0,kind==='countdown'?Math.ceil(ms/1000):Math.floor(ms/1000));const p=n=>String(n).padStart(2,'0');return `${p(Math.floor(sec/3600))}:${p(Math.floor(sec/60)%60)}:${p(sec%60)}`;}
 
-const VERSION='0.1.0-alpha.87';
+const VERSION='1.0.0';
 const MODULES=[['recipes','Rezepte','Meine Sammlung','book'],['baking','Backen','Teig & Rezepturen','wheat'],['tools','Küchenrechner','Mengen & Einheiten','calculator'],['logs','Protokolle','Versuche & Ergebnisse','clipboard'],['equipment','Kücheninventar','Geräte & Zubehör','pot'],['pantry','Vorräte','Lager & Bestände','box'],['plan','Menüplanung','Gerichte & Wochenplan','calendar'],['shopping','Einkaufsliste','Zutaten & Einkauf','cart'],['library-ideas','Rezeptideen','Rezepte vormerken','bulb'],['library-wishes','Wunschliste','Geplante Anschaffungen','heart'],['library-boards','Pinnwände','Visuelle Sammlungen','grid'],['drinks','Getränke','Kaffee, Tee & Drinks','coffee']];
 const LIBRARY_HOME_TABS={'library-ideas':'ideas','library-wishes':'wishes','library-boards':'boards'};
 // Quick access is a projection of the saved module order, not a second copy of a module.
@@ -763,7 +763,7 @@ function globalSearchIndex(state){
 }
 function matchGlobalSearch(index,query){const q=searchText(query).trim();if(!q)return [];const terms=q.split(/\s+/);return index.filter(r=>terms.every(t=>r.haystack.includes(t))).sort((a,b)=>{const rank=r=>searchText(r.title)===q?0:searchText(r.title).startsWith(q)?1:searchText(r.title).includes(q)?2:3;return rank(a)-rank(b)||a.title.localeCompare(b.title,'de');});}
 
-const APP_VERSION='0.1.0-alpha.87';
+const APP_VERSION='1.0.0';
 const $=s=>document.querySelector(s), main=$('#main');
 // Focus feedback for actual keyboard navigation, not iOS touch/programmatic focus.
 for(const type of ['pointerdown','touchstart'])document.addEventListener(type,()=>delete document.documentElement.dataset.keyboardFocus,{capture:true,passive:true});
